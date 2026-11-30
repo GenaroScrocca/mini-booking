@@ -12,7 +12,7 @@ function todayLocal() {
 }
 
 function ReservationForm({ productId }) {
-  const { user } = useAuth()
+  const { user, loading } = useAuth()
   const [fechaInicio, setFechaInicio] = useState('')
   const [fechaFin, setFechaFin] = useState('')
   const [feedback, setFeedback] = useState(null)
@@ -42,7 +42,6 @@ function ReservationForm({ productId }) {
         fechaInicio,
         fechaFin,
         producto: { id: productId },
-        usuario: { id: user.id },
       })
       setFeedback({ type: 'success', message: 'Reserva creada correctamente.' })
     } catch (requestError) {
@@ -72,7 +71,7 @@ function ReservationForm({ productId }) {
   return (
     <section className="detail-section reservation-section" aria-labelledby="reservation-title">
       <h2 id="reservation-title">Reservar alojamiento</h2>
-      {!user ? (
+      {loading ? <p role="status">Verificando sesión...</p> : !user ? (
         <>
           <p>Iniciá sesión para reservar este alojamiento.</p>
           <Link className="detail-link" to="/login">Iniciar sesión</Link>

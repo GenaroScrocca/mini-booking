@@ -14,6 +14,8 @@ public interface ReservaRepository extends JpaRepository<Reserva, Integer> {
 
     List<Reserva> findByUsuarioId(Integer usuarioId);
 
+    boolean existsByProductoId(Integer productoId);
+
     @Query("""
             SELECT CASE WHEN COUNT(r) > 0 THEN true ELSE false END
             FROM Reserva r

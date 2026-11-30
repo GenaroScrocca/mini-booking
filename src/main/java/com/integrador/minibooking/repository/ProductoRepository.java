@@ -16,6 +16,10 @@ public interface ProductoRepository extends JpaRepository<Producto, Integer> {
 
     List<Producto> findByCategoriaId(Integer categoriaId);
 
+    List<Producto> findByPropietarioId(Integer propietarioId);
+
+    List<Producto> findByTituloIgnoreCase(String titulo);
+
     @Query("""
             SELECT p
             FROM Producto p

@@ -6,7 +6,7 @@ import api from '../services/api.js'
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 function Login() {
-  const { user, login } = useAuth()
+  const { user, loading, login } = useAuth()
   const location = useLocation()
   const navigate = useNavigate()
   const [fields, setFields] = useState({ email: '', password: '' })
@@ -52,6 +52,7 @@ function Login() {
     }
   }
 
+  if (loading) return <p role="status">Verificando sesión...</p>
   if (user) return <Navigate to="/" replace />
 
   return (

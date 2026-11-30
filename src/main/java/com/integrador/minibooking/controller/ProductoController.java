@@ -1,7 +1,11 @@
 package com.integrador.minibooking.controller;
 
+import com.integrador.minibooking.config.RequiereSesion;
+import com.integrador.minibooking.dto.ProductoGestionDTO;
 import com.integrador.minibooking.model.Producto;
+import com.integrador.minibooking.model.Usuario;
 import com.integrador.minibooking.service.ProductoService;
+import io.swagger.v3.oas.annotations.Parameter;
 import jakarta.validation.Valid;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
@@ -9,6 +13,9 @@ import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
 import java.util.List;
+
+import static com.integrador.minibooking.config.RequiereSesion.Acceso.ADMINISTRACION;
+import static com.integrador.minibooking.service.SesionUsuario.USUARIO_AUTENTICADO;
 
 @RestController
 @RequestMapping("/api/productos")
@@ -52,19 +59,40 @@ public class ProductoController {
     }
 
     @PostMapping
-    public Producto guardar(@Valid @RequestBody Producto producto) {
-        return productoService.guardar(producto);
+    @RequiereSesion(ADMINISTRACION)
+    public Producto guardar(@Valid @RequestBody Producto producto,
+                            @Parameter(hidden = true) @RequestAttribute(USUARIO_AUTENTICADO) Usuario usuario) {
+        return productoService.guardar(producto, usuario);
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<Producto> actualizar(@PathVariable Integer id, @Valid @RequestBody Producto producto) {
-        Producto productoActualizado = productoService.actualizar(id, producto);
+    @RequiereSesion(ADMINISTRACION)
+    public ResponseEntity<Producto> actualizar(@PathVariable Integer id, @Valid @RequestBody Producto producto,
+                                               @Parameter(hidden = true) @RequestAttribute(USUARIO_AUTENTICADO) Usuario usuario) {
+        Producto productoActualizado = productoService.actualizar(id, producto, usuario);
         return ResponseEntity.ok(productoActualizado);
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> eliminar(@PathVariable Integer id) {
-        productoService.eliminar(id);
+    @RequiereSesion(ADMINISTRACION)
+    public ResponseEntity<Void> eliminar(@PathVariable Integer id,
+                                        @Parameter(hidden = true) @RequestAttribute(USUARIO_AUTENTICADO) Usuario usuario) {
+        productoService.eliminar(id, usuario);
         return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/gestion")
+    @RequiereSesion(ADMINISTRACION)
+    public List<ProductoGestionDTO> listarParaGestion(
+            @Parameter(hidden = true) @RequestAttribute(USUARIO_AUTENTICADO) Usuario usuario
+    ) {
+        return productoService.listarParaGestion(usuario).stream().map(ProductoGestionDTO::fromEntity).toList();
+    }
+
+    @GetMapping("/gestion/{id}")
+    @RequiereSesion(ADMINISTRACION)
+    public Producto buscarParaGestion(@PathVariable Integer id,
+                                      @Parameter(hidden = true) @RequestAttribute(USUARIO_AUTENTICADO) Usuario usuario) {
+        return productoService.buscarParaGestion(id, usuario);
     }
 }

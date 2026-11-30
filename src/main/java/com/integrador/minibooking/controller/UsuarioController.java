@@ -1,5 +1,6 @@
 package com.integrador.minibooking.controller;
 
+import com.integrador.minibooking.config.RequiereSesion;
 import com.integrador.minibooking.dto.UsuarioResponseDTO;
 import com.integrador.minibooking.model.Usuario;
 import com.integrador.minibooking.service.UsuarioService;
@@ -11,6 +12,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/usuarios")
+@RequiereSesion(RequiereSesion.Acceso.SUPER_ADMIN)
 public class UsuarioController {
 
     private final UsuarioService usuarioService;

@@ -157,7 +157,7 @@ function AdminProductForm() {
           api.get('/ciudades', { signal: controller.signal }),
         ]
         if (isEditing) {
-          requests.push(api.get(`/productos/${encodeURIComponent(id)}`, { signal: controller.signal }))
+          requests.push(api.get(`/productos/gestion/${encodeURIComponent(id)}`, { signal: controller.signal }))
         }
 
         const [categoriesResponse, citiesResponse, productResponse] = await Promise.all(requests)

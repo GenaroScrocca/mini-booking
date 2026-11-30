@@ -2,13 +2,13 @@ package com.integrador.minibooking.service;
 
 import com.integrador.minibooking.exception.BadRequestException;
 import com.integrador.minibooking.exception.ConflictException;
+import com.integrador.minibooking.exception.ForbiddenException;
 import com.integrador.minibooking.exception.ResourceNotFoundException;
 import com.integrador.minibooking.model.Producto;
 import com.integrador.minibooking.model.Reserva;
 import com.integrador.minibooking.model.Usuario;
 import com.integrador.minibooking.repository.ProductoRepository;
 import com.integrador.minibooking.repository.ReservaRepository;
-import com.integrador.minibooking.repository.UsuarioRepository;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
@@ -19,53 +19,48 @@ public class ReservaService {
 
     private final ReservaRepository reservaRepository;
     private final ProductoRepository productoRepository;
-    private final UsuarioRepository usuarioRepository;
 
     public ReservaService(
             ReservaRepository reservaRepository,
-            ProductoRepository productoRepository,
-            UsuarioRepository usuarioRepository
+            ProductoRepository productoRepository
     ) {
         this.reservaRepository = reservaRepository;
         this.productoRepository = productoRepository;
-        this.usuarioRepository = usuarioRepository;
-    }
-
-    public List<Reserva> listarTodas() {
-        return reservaRepository.findAll();
     }
 
     public List<Reserva> buscarPorUsuario(Integer usuarioId) {
         return reservaRepository.findByUsuarioId(usuarioId);
     }
 
-    public Reserva buscarPorId(Integer id) {
-        return reservaRepository.findById(id)
+    public Reserva buscarPorId(Integer id, Usuario usuario) {
+        Reserva reserva = reservaRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("No se encontró la reserva con id " + id));
+        if (!usuario.getId().equals(reserva.getUsuario().getId())) {
+            throw new ForbiddenException("Solo podés gestionar tus propias reservas");
+        }
+        return reserva;
     }
 
-    public Reserva guardar(Reserva reserva) {
+    public Reserva guardar(Reserva reserva, Usuario usuario) {
         validarFechas(reserva.getFechaInicio(), reserva.getFechaFin());
 
         Producto producto = buscarProductoDeReserva(reserva);
-        Usuario usuario = buscarUsuarioDeReserva(reserva);
 
         validarDisponibilidadProducto(producto.getId(), reserva.getFechaInicio(), reserva.getFechaFin());
 
+        reserva.setId(null);
         reserva.setProducto(producto);
         reserva.setUsuario(usuario);
 
         return reservaRepository.save(reserva);
     }
 
-    public Reserva actualizar(Integer id, Reserva reservaActualizada) {
-        Reserva reservaExistente = reservaRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("No se encontró la reserva con id " + id));
+    public Reserva actualizar(Integer id, Reserva reservaActualizada, Usuario usuario) {
+        Reserva reservaExistente = buscarPorId(id, usuario);
 
         validarFechas(reservaActualizada.getFechaInicio(), reservaActualizada.getFechaFin());
 
         Producto producto = buscarProductoDeReserva(reservaActualizada);
-        Usuario usuario = buscarUsuarioDeReserva(reservaActualizada);
 
         validarDisponibilidadProductoParaActualizacion(
                 producto.getId(),
@@ -77,16 +72,12 @@ public class ReservaService {
         reservaExistente.setFechaInicio(reservaActualizada.getFechaInicio());
         reservaExistente.setFechaFin(reservaActualizada.getFechaFin());
         reservaExistente.setProducto(producto);
-        reservaExistente.setUsuario(usuario);
 
         return reservaRepository.save(reservaExistente);
     }
 
-    public void eliminar(Integer id) {
-        Reserva reservaExistente = reservaRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("No se encontró la reserva con id " + id));
-
-        reservaRepository.delete(reservaExistente);
+    public void eliminar(Integer id, Usuario usuario) {
+        reservaRepository.delete(buscarPorId(id, usuario));
     }
 
     private void validarFechas(LocalDate fechaInicio, LocalDate fechaFin) {
@@ -108,17 +99,6 @@ public class ReservaService {
 
         return productoRepository.findById(productoId)
                 .orElseThrow(() -> new ResourceNotFoundException("No se encontró el producto con id " + productoId));
-    }
-
-    private Usuario buscarUsuarioDeReserva(Reserva reserva) {
-        if (reserva.getUsuario() == null || reserva.getUsuario().getId() == null) {
-            throw new BadRequestException("El id del usuario es obligatorio para la reserva");
-        }
-
-        Integer usuarioId = reserva.getUsuario().getId();
-
-        return usuarioRepository.findById(usuarioId)
-                .orElseThrow(() -> new ResourceNotFoundException("No se encontró el usuario con id " + usuarioId));
     }
 
     private void validarDisponibilidadProducto(Integer productoId, LocalDate fechaInicio, LocalDate fechaFin) {

@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 
-function ProductAdminList({ products, deletingId, onDelete }) {
+function ProductAdminList({ products, showOwner, deletingId, onDelete }) {
   if (products.length === 0) {
     return <p className="admin-empty">No hay propiedades cargadas.</p>
   }
@@ -23,6 +23,11 @@ function ProductAdminList({ products, deletingId, onDelete }) {
               {' · '}
               {product.categoria?.titulo || 'Sin categoría'}
             </p>
+            {showOwner && (
+              <p>Propietario: {product.propietario
+                ? `${product.propietario.nombre} ${product.propietario.apellido}`
+                : 'Sin asignar'}</p>
+            )}
           </div>
           <span className={product.disponible ? 'admin-status available' : 'admin-status unavailable'}>
             {product.disponible ? 'Disponible' : 'No disponible'}

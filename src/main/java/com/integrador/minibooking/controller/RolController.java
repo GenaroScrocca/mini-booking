@@ -1,5 +1,6 @@
 package com.integrador.minibooking.controller;
 
+import com.integrador.minibooking.config.RequiereSesion;
 import com.integrador.minibooking.model.Rol;
 import com.integrador.minibooking.service.RolService;
 import jakarta.validation.Valid;
@@ -30,17 +31,20 @@ public class RolController {
     }
 
     @PostMapping
+    @RequiereSesion(RequiereSesion.Acceso.SUPER_ADMIN)
     public Rol guardar(@Valid @RequestBody Rol rol) {
         return rolService.guardar(rol);
     }
 
     @PutMapping("/{id}")
+    @RequiereSesion(RequiereSesion.Acceso.SUPER_ADMIN)
     public ResponseEntity<Rol> actualizar(@PathVariable Integer id, @Valid @RequestBody Rol rol) {
         Rol rolActualizado = rolService.actualizar(id, rol);
         return ResponseEntity.ok(rolActualizado);
     }
 
     @DeleteMapping("/{id}")
+    @RequiereSesion(RequiereSesion.Acceso.SUPER_ADMIN)
     public ResponseEntity<Void> eliminar(@PathVariable Integer id) {
         rolService.eliminar(id);
         return ResponseEntity.noContent().build();

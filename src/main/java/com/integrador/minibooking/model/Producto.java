@@ -1,5 +1,6 @@
 package com.integrador.minibooking.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -74,6 +75,11 @@ public class Producto {
     @ManyToOne
     @JoinColumn(name = "ciudad_id", nullable = false)
     private Ciudad ciudad;
+
+    @JsonIgnore
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "propietario_id")
+    private Usuario propietario;
 
     public Producto(Integer id, String titulo, String imagenPrincipalUrl, String puntaje,
                     Set<Descripcion> descripciones, String descripcionCard, Boolean disponible,

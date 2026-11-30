@@ -1,5 +1,6 @@
 package com.integrador.minibooking.controller;
 
+import com.integrador.minibooking.config.RequiereSesion;
 import com.integrador.minibooking.model.Ciudad;
 import com.integrador.minibooking.service.CiudadService;
 import jakarta.validation.Valid;
@@ -30,17 +31,20 @@ public class CiudadController {
     }
 
     @PostMapping
+    @RequiereSesion(RequiereSesion.Acceso.SUPER_ADMIN)
     public Ciudad guardar(@Valid @RequestBody Ciudad ciudad) {
         return ciudadService.guardar(ciudad);
     }
 
     @PutMapping("/{id}")
+    @RequiereSesion(RequiereSesion.Acceso.SUPER_ADMIN)
     public ResponseEntity<Ciudad> actualizar(@PathVariable Integer id, @Valid @RequestBody Ciudad ciudad) {
         Ciudad ciudadActualizada = ciudadService.actualizar(id, ciudad);
         return ResponseEntity.ok(ciudadActualizada);
     }
 
     @DeleteMapping("/{id}")
+    @RequiereSesion(RequiereSesion.Acceso.SUPER_ADMIN)
     public ResponseEntity<Void> eliminar(@PathVariable Integer id) {
         ciudadService.eliminar(id);
         return ResponseEntity.noContent().build();

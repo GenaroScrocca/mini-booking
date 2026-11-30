@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import ProductAdminList from '../components/admin/ProductAdminList.jsx'
 import SimpleEntityManager from '../components/admin/SimpleEntityManager.jsx'
+import { useAuth } from '../context/auth.js'
 import api, { getApiErrorMessage } from '../services/api.js'
 
 const CATEGORY_FIELDS = [
@@ -24,6 +25,7 @@ function upsert(items, savedItem) {
 }
 
 function Admin() {
+  const { isSuperAdmin } = useAuth()
   const [section, setSection] = useState('resumen')
   const [products, setProducts] = useState([])
   const [categories, setCategories] = useState([])
@@ -39,13 +41,15 @@ function Admin() {
     async function loadAdminData() {
       try {
         const [productsResponse, categoriesResponse, citiesResponse] = await Promise.all([
-          api.get('/productos', { signal: controller.signal }),
-          api.get('/categorias', { signal: controller.signal }),
-          api.get('/ciudades', { signal: controller.signal }),
+          api.get('/productos/gestion', { signal: controller.signal }),
+          ...(isSuperAdmin ? [
+            api.get('/categorias', { signal: controller.signal }),
+            api.get('/ciudades', { signal: controller.signal }),
+          ] : []),
         ])
         setProducts(productsResponse.data)
-        setCategories(categoriesResponse.data)
-        setCities(citiesResponse.data)
+        setCategories(categoriesResponse?.data ?? [])
+        setCities(citiesResponse?.data ?? [])
         setStatus('success')
       } catch {
         if (!controller.signal.aborted) setStatus('error')
@@ -54,7 +58,7 @@ function Admin() {
 
     loadAdminData()
     return () => controller.abort()
-  }, [retryCount])
+  }, [retryCount, isSuperAdmin])
 
   async function deleteProduct(product) {
     if (!window.confirm(`¿Eliminar la propiedad "${product.titulo}"?`)) return
@@ -107,7 +111,9 @@ function Admin() {
         <div>
           <span className="admin-eyebrow">Panel administrativo</span>
           <h1>Administración</h1>
-          <p>Gestioná propiedades, categorías y ciudades de Mini Booking.</p>
+          <p>{isSuperAdmin
+            ? 'Gestioná propiedades, categorías y ciudades de Mini Booking.'
+            : 'Gestioná tus propiedades de Mini Booking.'}</p>
         </div>
         <Link className="admin-primary-button" to="/administracion/productos/nuevo">
           Nueva propiedad
@@ -118,8 +124,7 @@ function Admin() {
         {[
           ['resumen', 'Resumen'],
           ['propiedades', 'Propiedades'],
-          ['categorias', 'Categorías'],
-          ['ciudades', 'Ciudades'],
+          ...(isSuperAdmin ? [['categorias', 'Categorías'], ['ciudades', 'Ciudades']] : []),
         ].map(([value, label]) => (
           <button
             className={section === value ? 'active' : ''}
@@ -149,14 +154,18 @@ function Admin() {
               <span>Propiedades</span>
               <strong>{products.length}</strong>
             </button>
-            <button type="button" onClick={() => setSection('categorias')}>
-              <span>Categorías</span>
-              <strong>{categories.length}</strong>
-            </button>
-            <button type="button" onClick={() => setSection('ciudades')}>
-              <span>Ciudades</span>
-              <strong>{cities.length}</strong>
-            </button>
+            {isSuperAdmin && (
+              <>
+                <button type="button" onClick={() => setSection('categorias')}>
+                  <span>Categorías</span>
+                  <strong>{categories.length}</strong>
+                </button>
+                <button type="button" onClick={() => setSection('ciudades')}>
+                  <span>Ciudades</span>
+                  <strong>{cities.length}</strong>
+                </button>
+              </>
+            )}
           </div>
         </section>
       )}
@@ -174,13 +183,14 @@ function Admin() {
           </div>
           <ProductAdminList
             products={products}
+            showOwner={isSuperAdmin}
             deletingId={deletingProductId}
             onDelete={deleteProduct}
           />
         </section>
       )}
 
-      {section === 'categorias' && (
+      {isSuperAdmin && section === 'categorias' && (
         <SimpleEntityManager
           title="Categorías"
           singular="Categoría"
@@ -192,7 +202,7 @@ function Admin() {
         />
       )}
 
-      {section === 'ciudades' && (
+      {isSuperAdmin && section === 'ciudades' && (
         <SimpleEntityManager
           title="Ciudades"
           singular="Ciudad"

@@ -159,7 +159,7 @@ function ReservationCard({
   )
 }
 
-function MyReservationsContent({ userId }) {
+function MyReservationsContent() {
   const [reservations, setReservations] = useState([])
   const [status, setStatus] = useState('loading')
   const [retryCount, setRetryCount] = useState(0)
@@ -173,7 +173,7 @@ function MyReservationsContent({ userId }) {
 
     async function loadReservations() {
       try {
-        const { data } = await api.get(`/reservas/usuario/${encodeURIComponent(userId)}`, {
+        const { data } = await api.get('/reservas', {
           signal: controller.signal,
         })
         if (!Array.isArray(data)) throw new Error('La respuesta de reservas no es una lista')
@@ -186,7 +186,7 @@ function MyReservationsContent({ userId }) {
 
     loadReservations()
     return () => controller.abort()
-  }, [userId, retryCount])
+  }, [retryCount])
 
   function startEditing(reservationId) {
     setFeedback(null)
@@ -202,7 +202,6 @@ function MyReservationsContent({ userId }) {
         fechaInicio,
         fechaFin,
         producto: { id: reservation.producto.id },
-        usuario: { id: reservation.usuario.id },
       })
 
       setReservations((current) => current.map((item) => (item.id === reservation.id ? data : item)))
@@ -305,9 +304,10 @@ function MyReservationsContent({ userId }) {
 }
 
 function MyReservations() {
-  const { user } = useAuth()
+  const { user, loading } = useAuth()
+  if (loading) return <p role="status">Verificando sesión...</p>
   if (!user) return <Navigate to="/login" replace />
-  return <MyReservationsContent userId={user.id} />
+  return <MyReservationsContent key={user.id} />
 }
 
 export default MyReservations
